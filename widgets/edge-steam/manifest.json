@@ -1,0 +1,36 @@
+{
+  "author": "slow-cosmos",
+  "id": "com.juhee.edge.steam",
+  "name": "Steam Playtime",
+  "description": "Steam playtime for the last 2 weeks and all time (requires local helper)",
+  "version": "2.2.6",
+  "preview_icon": "resources/icon.svg",
+  "min_app_version": "5.47",
+  "min_framework_version": "1.0.0",
+  "os": [
+    {
+      "platform": "windows"
+    }
+  ],
+  "supported_devices": [
+    {
+      "type": "dashboard_lcd"
+    }
+  ],
+  "interactive": true,
+  "permissions": [
+    {
+      "type": "url",
+      "domain": "localhost",
+      "port": 8765
+    },
+    {
+      "type": "url",
+      "domain": "steamstatic.com"
+    },
+    {
+      "type": "url",
+      "domain": "steampowered.com"
+    }
+  ]
+}

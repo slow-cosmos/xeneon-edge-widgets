@@ -1,0 +1,56 @@
+# 태그(v1.0.0 같은)를 올리면 위젯 7개를 .icuewidget 으로 만들고, 도우미와 함께 릴리스에 올려요.
+name: Build widgets and release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Package widgets
+        shell: pwsh
+        run: |
+          $widgets = 'edge-lol','edge-lyrics','edge-clock','edge-steam','edge-nintendo','edge-wishlist','edge-deck'
+          foreach ($w in $widgets) {
+            Write-Host "== $w =="
+            npx --yes icuewidget-cli package "widgets\$w"
+            if ($LASTEXITCODE -ne 0) { throw "$w 패키징 실패" }
+          }
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Get-ChildItem -Recurse -Filter *.icuewidget | Copy-Item -Destination dist
+          Get-ChildItem dist
+
+      - name: Zip helper
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force pkg\xeneon-edge-widgets | Out-Null
+          Copy-Item -Recurse helper pkg\xeneon-edge-widgets\helper
+          Copy-Item *.bat pkg\xeneon-edge-widgets\
+          Copy-Item README.md pkg\xeneon-edge-widgets\
+          Remove-Item -Recurse -Force -ErrorAction SilentlyContinue pkg\xeneon-edge-widgets\helper\cache, pkg\xeneon-edge-widgets\helper\config.json
+          Compress-Archive -Path pkg\xeneon-edge-widgets -DestinationPath dist\xeneon-edge-helper.zip
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: widgets
+          path: dist/*
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true

@@ -1,0 +1,28 @@
+{
+  "author": "slow-cosmos",
+  "id": "com.juhee.edge.clock",
+  "name": "Clock and Date",
+  "description": "Clock with seconds toggle, calendar and music color wave (helper optional)",
+  "version": "1.1.0",
+  "preview_icon": "resources/icon.svg",
+  "min_app_version": "5.47",
+  "min_framework_version": "1.0.0",
+  "os": [
+    {
+      "platform": "windows"
+    }
+  ],
+  "supported_devices": [
+    {
+      "type": "dashboard_lcd"
+    }
+  ],
+  "interactive": true,
+  "permissions": [
+    {
+      "type": "url",
+      "domain": "localhost",
+      "port": 8765
+    }
+  ]
+}

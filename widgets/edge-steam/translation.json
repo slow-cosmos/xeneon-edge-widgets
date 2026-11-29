@@ -1,0 +1,26 @@
+{
+  "en": {
+    "translation": {
+      "Steam Playtime": "Steam Playtime",
+      "Settings": "Settings",
+      "Refresh interval (min)": "Refresh interval (min)",
+      "Background glow": "Background glow",
+      "Both sides": "Both sides",
+      "Left only": "Left only",
+      "Right only": "Right only",
+      "None": "None"
+    }
+  },
+  "ko": {
+    "translation": {
+      "Steam Playtime": "스팀 플레이 시간",
+      "Settings": "설정",
+      "Refresh interval (min)": "새로고침 간격(분)",
+      "Background glow": "배경 그라데이션",
+      "Both sides": "양쪽",
+      "Left only": "왼쪽만",
+      "Right only": "오른쪽만",
+      "None": "없음"
+    }
+  }
+}

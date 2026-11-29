@@ -1,0 +1,22 @@
+{
+  "port": 8765,
+
+  "steam": {
+    "apiKey": "여기에_STEAM_API_키",
+    "steamId": "여기에_SteamID64_17자리",
+    "refreshMinutes": 5
+  },
+
+  "riot": {
+    "apiKey": "여기에_RIOT_API_키",
+    "gameName": "여기에_닉네임",
+    "tagLine": "KR1",
+    "platform": "kr",
+    "region": "asia",
+    "seasonStart": "2026-01-08"
+  },
+
+  "ytmusic": {
+    "port": 26538
+  }
+}

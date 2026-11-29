@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>tr('Clock and Date')</title>
+<link rel="icon" type="image/svg+xml" href="resources/icon.svg" />
+<meta name="x-icue-property" content="hour24" data-label="tr('24-hour clock')" data-type="switch" data-default="true" />
+<meta name="x-icue-property" content="musicWave" data-label="tr('Music color wave')" data-type="switch" data-default="true" />
+<meta name="x-icue-property" content="bgGlow" data-label="tr('Background glow')" data-type="combobox" data-default="'left'" data-values="[{'key':'both','value':tr('Both sides')},{'key':'left','value':tr('Left only')},{'key':'right','value':tr('Right only')},{'key':'none','value':tr('None')}]" />
+<script type="application/json" id="x-icue-groups">
+[{ "title": "tr('Settings')", "properties": ["bgGlow", "hour24", "musicWave"] }]
+</script>
+</head>
+<body>
+<style>
+
+  :root{
+    --bg:#F5F5F7; --card:#FFFFFF; --text:#5C5C60; --sub:#86868B; --faint:#C7C7CC;
+    --line:#E8E8ED; --mint:#9BE3D0; --mint-strong:#5CC4A8; --mint-soft:#EAF8F3; --gauge:#9BE3D0;
+    --radius:28px;
+    --font:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Segoe UI",sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  /* 터치할 때 생기는 기본 네모 강조·포커스 테두리 제거 */
+  *{-webkit-tap-highlight-color:transparent}
+  :focus,:focus-visible{outline:none}
+  html,body{width:100%;height:100%;overflow:hidden;background:var(--bg)}
+  body{font-family:var(--font);color:var(--text);-webkit-font-smoothing:antialiased;user-select:none}
+  #stage{position:absolute;left:0;top:0}
+  .scroll{overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;overscroll-behavior-x:auto;touch-action:pan-y;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .scroll::-webkit-scrollbar{display:none}
+  .frame{background:var(--bg);padding:28px;display:flex;gap:24px;position:relative}
+  .card{background:var(--card);border-radius:var(--radius);box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .muted{color:var(--sub)}
+  .sec-title{font-size:24px;font-weight:700;letter-spacing:-.3px}
+  .bar{height:10px;border-radius:5px;background:#EDEDF0;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--gauge);border-radius:5px;transition:width .6s ease}
+  .seg{display:inline-flex;background:#EEEEF1;border-radius:11px;padding:3px;gap:2px}
+  .seg button{border:0;background:none;font:inherit;font-size:15px;font-weight:600;color:var(--sub);padding:7px 16px;border-radius:8px;cursor:pointer}
+  .seg button.on{background:#fff;color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+  .empty{color:var(--sub);font-size:17px;display:flex;align-items:center;justify-content:center;flex:1;text-align:center;line-height:1.5}
+  .toast{position:absolute;right:40px;bottom:36px;background:rgba(29,29,31,.86);color:#fff;font-size:15px;font-weight:500;padding:10px 16px;border-radius:12px;max-width:640px;line-height:1.4;opacity:0;transition:opacity .3s;pointer-events:none;z-index:50}
+  .toast.show{opacity:1}
+  img{display:block}
+  img:not([src]){visibility:hidden}
+  .wrapimg img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+
+  /* ===== 글래스 테마 ===== */
+/* ===== Glass theme (mock) ===== */
+html,body{background:#F5F5F7}
+html body #stage.frame{background:#F5F5F7 !important;padding:16px !important}
+/* 바깥은 단색, 안쪽 큰 컨테이너에만 색 배경 */
+.inner{flex:1;display:flex;gap:24px;min-width:0;min-height:0;padding:20px;border-radius:30px;position:relative;overflow:hidden;
+  background:
+    radial-gradient(900px 520px at 0% 0%, rgba(140,226,203,.55), transparent 62%),
+    radial-gradient(900px 560px at 100% 100%, rgba(160,186,236,.45), transparent 60%),
+    radial-gradient(700px 400px at 55% 40%, rgba(255,214,228,.30), transparent 62%),
+    linear-gradient(135deg,#F3F6F7,#ECEFF4);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.9);
+  border:1px solid rgba(255,255,255,.8)}
+.card{
+  background:
+    linear-gradient(118deg, rgba(255,255,255,.70) 0%, rgba(255,255,255,.30) 38%, rgba(255,255,255,.18) 62%, rgba(255,255,255,.42) 100%) !important;
+  -webkit-backdrop-filter:blur(26px) saturate(170%); backdrop-filter:blur(26px) saturate(170%);
+  border:1px solid rgba(255,255,255,.75);
+  box-shadow: inset 0 1.5px 0 rgba(255,255,255,.95), inset 0 -1px 0 rgba(255,255,255,.35), inset 1px 0 0 rgba(255,255,255,.4), 0 12px 34px rgba(40,70,90,.12) !important}
+.stat.hl{background:linear-gradient(118deg, rgba(160,232,212,.75), rgba(120,214,190,.35) 60%, rgba(200,245,232,.55)) !important}
+/* inner boxes */
+.rankbox,.match,.seg,.pt-big,.menu .pill,.q.cur{background:rgba(255,255,255,.38) !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
+.seg button.on{background:rgba(255,255,255,.85) !important}
+.match.win{background:linear-gradient(90deg, rgba(92,196,168,.22), rgba(92,196,168,.08)) !important}
+.match.loss{background:linear-gradient(90deg, rgba(229,103,92,.18), rgba(229,103,92,.06)) !important}
+.pt-big{background:linear-gradient(118deg, rgba(160,232,212,.6), rgba(120,214,190,.25)) !important}
+.q.cur{background:linear-gradient(90deg, rgba(92,196,168,.24), rgba(92,196,168,.08)) !important}
+.bar{background:rgba(255,255,255,.45) !important}
+.wheel{background:linear-gradient(118deg, rgba(255,255,255,.70) 0%, rgba(255,255,255,.30) 38%, rgba(255,255,255,.18) 62%, rgba(255,255,255,.42) 100%) !important;-webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%);border:1px solid rgba(255,255,255,.75);overflow:hidden;
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.95), inset 0 -1px 0 rgba(255,255,255,.35), 0 12px 34px rgba(40,70,90,.12) !important}
+/* 휠 위쪽 반사광 (미러 글래스) */
+.wheel::before{content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;
+  background:linear-gradient(160deg, rgba(255,255,255,.85) 0%, rgba(255,255,255,0) 34%), radial-gradient(120% 60% at 50% 105%, rgba(255,255,255,.55), transparent 60%)}
+.wheel .center,.wheel .k{z-index:1}
+.wheel .center{background:linear-gradient(150deg, rgba(255,255,255,.85), rgba(255,255,255,.45)) !important;border:1px solid rgba(255,255,255,.9);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:inset 0 1.5px 0 #fff, 0 4px 12px rgba(40,70,90,.12) !important}
+.ly .lyrics::before,.ly .lyrics::after{display:none}
+.line{color:rgba(60,60,67,.30) !important} .line.near{color:rgba(60,60,67,.5) !important} .line.cur{color:var(--mint-strong) !important}
+.g{border-top-color:rgba(255,255,255,.55) !important} .pc{border-top-color:rgba(255,255,255,.55) !important}
+.items i{background:rgba(255,255,255,.6) !important}
+/* lyrics: blurred album art behind glass */
+#bgart{position:absolute;inset:-80px;background-size:cover;background-position:center;filter:blur(90px) saturate(150%);opacity:.75;z-index:0}
+.ly .inner > .card{position:relative;z-index:1}
+
+
+/* 배경 그라데이션 선택 (iCUE 설정) */
+html body #stage.glow-both .inner{background:radial-gradient(900px 520px at 0% 0%, rgba(140,226,203,.55), transparent 62%),radial-gradient(900px 560px at 100% 100%, rgba(160,186,236,.45), transparent 60%),radial-gradient(700px 400px at 55% 40%, rgba(255,214,228,.30), transparent 62%),linear-gradient(135deg,#F3F6F7,#ECEFF4) !important}
+html body #stage.glow-left .inner{background:radial-gradient(900px 520px at 0% 0%, rgba(140,226,203,.55), transparent 62%),radial-gradient(700px 400px at 55% 40%, rgba(255,214,228,.30), transparent 62%),linear-gradient(135deg,#F3F6F7,#ECEFF4) !important}
+html body #stage.glow-right .inner{background:radial-gradient(900px 560px at 100% 100%, rgba(160,186,236,.45), transparent 60%),radial-gradient(700px 400px at 55% 40%, rgba(255,214,228,.30), transparent 62%),linear-gradient(135deg,#F3F6F7,#ECEFF4) !important}
+html body #stage.glow-none .inner{background:radial-gradient(700px 400px at 55% 40%, rgba(255,214,228,.30), transparent 62%),linear-gradient(135deg,#F3F6F7,#ECEFF4) !important}
+
+/* B: 아주 옅은 민트 틴트 유리 */
+.stat.hl,.pt-big,.q.cur{background:linear-gradient(118deg, rgba(220,248,240,.62), rgba(200,240,228,.22) 60%, rgba(230,250,244,.45)) !important;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.95), inset 0 -1px 0 rgba(92,196,168,.25) !important}
+
+
+
+  /* 음악 색깔 파동 */
+  .ck{--w1:#5C5C60;--w2:#5C5C60;--w3:#5C5C60;--w4:#5C5C60;--wsh:0px}
+  .ck.wave .time .d,.ck.wave .time .colon{background:linear-gradient(100deg, var(--w1) 0%, var(--w2) 25%, var(--w3) 50%, var(--w4) 75%, var(--w1) 100%);
+    background-size:1400px 100%;background-position:var(--wsh) 0;background-attachment:fixed;-webkit-background-clip:text;background-clip:text;color:transparent}
+  .ck{width:1688px;height:696px}
+  .ck .inner{padding:22px}
+  html body .ck .inner{background:radial-gradient(900px 520px at 0% 0%, rgba(140,226,203,.55), transparent 62%),radial-gradient(700px 400px at 55% 40%, rgba(255,214,228,.30), transparent 62%),linear-gradient(135deg,#F3F6F7,#ECEFF4)}
+  .calleft .d.one{transform:translateX(-8px)}
+  .card.main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .tap{cursor:pointer;border-radius:30px;padding:6px 30px;transition:transform .12s ease}
+  .tap:active{transform:scale(.985)}
+  .time{display:flex;align-items:baseline;font-size:250px;font-weight:700;letter-spacing:-9px;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap;color:#5C5C60}
+  .colon{display:inline-block;transform:translateY(-.07em);margin:0 .03em}
+  .time .sec{display:inline-flex;align-items:baseline;max-width:0;overflow:hidden;opacity:0}
+  .ready .time .sec{transition:max-width .4s ease, opacity .4s ease}
+  .time .sec.on{max-width:2.2em;opacity:1}
+  .date{font-size:56px;font-weight:600;color:#8E8E93;margin-top:14px;white-space:nowrap;letter-spacing:-.5px}
+  /* 달력: 뒤가 흐려지면서 떠요 */
+  .cal{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s ease;
+    background:rgba(245,245,247,.30);-webkit-backdrop-filter:blur(22px) saturate(140%);backdrop-filter:blur(22px) saturate(140%)}
+  .cal.open{opacity:1;pointer-events:auto}
+  .calcard{display:flex;align-items:center;padding:30px 40px;border-radius:30px;transform:scale(.97);transition:transform .25s ease;
+    background:linear-gradient(118deg, rgba(255,255,255,.9), rgba(255,255,255,.7));border:1px solid rgba(255,255,255,.9);box-shadow:inset 0 1.5px 0 #fff, 0 20px 50px rgba(40,70,90,.18)}
+  .cal.open .calcard{transform:scale(1)}
+  .calleft{width:230px;align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding-right:40px;margin-right:40px;border-right:1px solid rgba(60,60,67,.1);cursor:pointer}
+  .calleft .m{font-size:24px;font-weight:700;color:var(--mint-strong)}
+  .calleft .d{font-size:130px;font-weight:700;letter-spacing:-5px;line-height:1;color:#5C5C60;margin-top:6px}
+  .calleft .w{font-size:24px;color:#8E8E93;margin-top:8px}
+  .calhead{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .calhead b{font-size:26px;margin-right:auto;color:#5C5C60}
+  .nav{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(118,118,128,.1);color:#5C5C60;cursor:pointer}
+  .calbtn{height:42px;padding:0 16px;border-radius:21px;display:flex;align-items:center;font-size:16px;font-weight:600;background:rgba(118,118,128,.1);color:#5C5C60;cursor:pointer}
+  .nav:active,.calbtn:active{opacity:.4}
+  .grid7{display:grid;grid-template-columns:repeat(7,62px);column-gap:6px;row-gap:4px;justify-items:center}
+  .grid7 span{font-size:22px;font-weight:600;width:54px;height:54px;display:flex;align-items:center;justify-content:center;border-radius:27px;font-variant-numeric:tabular-nums;color:#5C5C60}
+  .grid7 .wk{font-size:16px;color:#8E8E93;height:30px}
+  .grid7 .sun{color:#E5675C} .grid7 .sat{color:#5B8BD6}
+  .grid7 .dim{opacity:.25}
+  .grid7 .today{background:var(--mint-strong);color:#fff !important}
+
+</style>
+
+<div id="stage" class="frame ck"><div class="inner">
+  <div class="card main">
+    <div class="tap" id="ttap"><div class="time"><span id="hm"></span><span class="sec" id="sec"></span></div></div>
+    <div class="tap date" id="date"></div>
+  </div>
+</div>
+<div class="cal" id="cal">
+  <div class="calcard" id="calcard">
+    <div class="calleft" id="calleft"><div class="m" id="cm"></div><div class="d" id="cd"></div><div class="w" id="cw"></div></div>
+    <div>
+      <div class="calhead"><b id="ctitle"></b><div class="calbtn" id="ctoday">오늘</div><div class="nav" id="prev"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></div><div class="nav" id="next"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></div></div>
+      <div class="grid7" id="grid7"></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<div id="toast" class="toast"></div>
+<script>
+
+var HELPER = 'http://localhost:8765';
+var DESIGN_W = 1688, DESIGN_H = 696;
+function prop(n, d) {
+  try { if (typeof getIcueProperty === 'function') { var v = getIcueProperty(n); if (v !== undefined && v !== null && v !== '') return v; } } catch (e) {}
+  try { var w = window[n]; if (w !== undefined && w !== null && w !== '') return w; } catch (e) {}
+  return d;
+}
+function api(path, opts) {
+  return fetch(HELPER + path, opts).then(function (r) {
+    return r.json().catch(function () { return null; }).then(function (j) {
+      if (!r.ok || !j || j.ok === false) { var e = new Error((j && j.error) || ('HTTP ' + r.status)); e.status = r.status; throw e; }
+      return j;
+    });
+  });
+}
+function errText(e) {
+  if (!e || !e.status) return '도우미 프로그램이 꺼져 있어요. helper 폴더의 start-helper.bat을 실행해 주세요.';
+  return e.message;
+}
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function $(id) { return document.getElementById(id); }
+function setImg(el, src, fallback) {
+  if (!el) return;
+  if (!src) { el.classList.add('ph'); el.removeAttribute('src'); return; }
+  if (el.getAttribute('src') === src || el.getAttribute('data-failed') === src) return;
+  el.removeAttribute('data-failed');
+  el.classList.remove('ph');
+  el.onerror = function () { if (fallback && el.getAttribute('src') !== fallback) { el.src = fallback; } else { el.setAttribute('data-failed', src); el.removeAttribute('src'); el.classList.add('ph'); } };
+  el.src = src;
+}
+function ago(ts) {
+  var m = Math.floor((Date.now() - ts) / 60000);
+  if (m < 1) return '방금 전'; if (m < 60) return m + '분 전';
+  var h = Math.floor(m / 60); if (h < 24) return h + '시간 전';
+  var d = Math.floor(h / 24); if (d < 30) return d + '일 전';
+  return Math.floor(d / 30) + '달 전';
+}
+var toastTimer;
+function toast(msg, sticky) {
+  var t = $('toast'); if (!t) return;
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  if (!sticky) toastTimer = setTimeout(function () { t.classList.remove('show'); }, 6000);
+}
+function hideToast() { var t = $('toast'); if (t) t.classList.remove('show'); }
+var CHROME_VER = +((navigator.userAgent.match(/Chrome\/(\d+)/) || [])[1] || 0);
+// 표준 zoom은 Chromium 128부터. 그보다 오래된 엔진(iCUE 내장)에서는 터치·스크롤이 어긋날 수 있어 transform을 써요.
+var USE_ZOOM = CHROME_VER >= 128;
+function fit() {
+  var s = Math.min(window.innerWidth / DESIGN_W, window.innerHeight / DESIGN_H);
+  var st = $('stage');
+  if (USE_ZOOM) {
+    st.style.transform = 'none'; st.style.zoom = s;
+    st.style.left = ((window.innerWidth - DESIGN_W * s) / 2 / s) + 'px';
+    st.style.top = ((window.innerHeight - DESIGN_H * s) / 2 / s) + 'px';
+  } else {
+    st.style.zoom = ''; st.style.left = '0px'; st.style.top = '0px'; st.style.transformOrigin = '0 0';
+    st.style.transform = 'translate(' + Math.round((window.innerWidth - DESIGN_W * s) / 2) + 'px,' + Math.round((window.innerHeight - DESIGN_H * s) / 2) + 'px) scale(' + s + ')';
+  }
+}
+function cacheGet(k) { try { var v = localStorage.getItem('xe:' + k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+function cacheSet(k, d) { try { localStorage.setItem('xe:' + k, JSON.stringify({ at: Date.now(), d: d })); } catch (e) {} }
+window.addEventListener('resize', fit);
+// 진단: 처음 5분 동안 터치/클릭이 위젯에 어떻게 들어오는지 도우미 로그(helper.log)에 남겨요.
+(function () {
+  var buf = [], t0 = Date.now(), last = {};
+  function push(s) { if (Date.now() - t0 > 300000) return; buf.push(Math.round((Date.now() - t0) / 100) / 10 + 's ' + s); }
+  function tg(e) { var el = e.target; return el ? (el.id || el.className || el.tagName || '').toString().slice(0, 30) : ''; }
+  ['pointerdown', 'pointerup', 'pointercancel', 'click', 'touchstart', 'touchend', 'mousedown', 'wheel', 'scroll'].forEach(function (n) {
+    document.addEventListener(n, function (e) {
+      push(n + (e.pointerType ? '(' + e.pointerType + ')' : '') + (e.clientX != null ? ' @' + Math.round(e.clientX) + ',' + Math.round(e.clientY) : '') + ' ' + tg(e) + (e.defaultPrevented ? ' [prevented]' : ''));
+    }, true);
+  });
+  document.addEventListener('pointermove', function (e) { var k = e.pointerType + (e.buttons ? 'B' : ''); if (!last[k] || Date.now() - last[k] > 400) { last[k] = Date.now(); push('pointermove(' + e.pointerType + ',buttons=' + e.buttons + ') @' + Math.round(e.clientX) + ',' + Math.round(e.clientY)); } }, true);
+  function flush(env) {
+    if (!buf.length && !env) return;
+    var lines = buf.splice(0, buf.length);
+    if (env) lines.unshift('ENV ' + env);
+    try { fetch(HELPER + '/log', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: (document.title || '') + ' | ' + lines.join(' ; ') }).catch(function () {}); } catch (e) {}
+  }
+  setTimeout(function () { flush('chrome=' + CHROME_VER + ' zoom=' + USE_ZOOM + ' view=' + window.innerWidth + 'x' + window.innerHeight + ' dpr=' + window.devicePixelRatio + ' touchPoints=' + (navigator.maxTouchPoints || 0)); }, 2000);
+  setInterval(function () { flush(); }, 3000);
+})();
+// 가로로 밀 때: 위젯은 반응하지 않고(페이지 전환은 iCUE 몫), 밀다가 버튼이 눌리지 않게 막아요.
+(function () {
+  var sx = 0, sy = 0, swiped = false;
+  document.addEventListener('pointerdown', function (e) { sx = e.clientX; sy = e.clientY; swiped = false; }, true);
+  document.addEventListener('pointermove', function (e) { if (Math.abs(e.clientX - sx) > 12 && Math.abs(e.clientX - sx) > Math.abs(e.clientY - sy)) swiped = true; }, true);
+  document.addEventListener('click', function (e) { if (swiped) { e.stopPropagation(); e.preventDefault(); swiped = false; } }, true);
+})();
+function applyGlow() {
+  var s = document.getElementById('stage');
+  if (!s || typeof GLOW_DEFAULT === 'undefined') return;
+  var v = String(prop('bgGlow', GLOW_DEFAULT));
+  if (['both', 'left', 'right', 'none'].indexOf(v) < 0) v = GLOW_DEFAULT;
+  ['both', 'left', 'right', 'none'].forEach(function (k) { s.classList.toggle('glow-' + k, v === k); });
+}
+var __started = false;
+function boot() { if (__started) return; __started = true; applyGlow(); fit(); start(); }
+window.icueEvents = {
+  onICUEInitialized: function () { boot(); applyGlow(); if (typeof onSettings === 'function') onSettings(); },
+  onDataUpdated: function () { applyGlow(); if (typeof onSettings === 'function') onSettings(); }
+};
+if (typeof iCUE_initialized !== 'undefined' && iCUE_initialized) boot();
+// 저장된 데이터를 바로 보여주려고 iCUE 준비를 기다리지 않고 시작해요(설정값은 준비되면 다시 반영).
+document.addEventListener('DOMContentLoaded', function () { boot(); });
+
+var GLOW_DEFAULT = 'left';
+
+var WD = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
+var sv = cacheGet('ck-sec'), showSec = sv ? !!sv.d : true, view = null;
+function pad(n) { return (n < 10 ? '0' : '') + n; }
+function is24() { var v = prop('hour24', true); return v === true || v === 'true' || v === 1; }
+var C = '<span class="colon">:</span>';
+function tick() {
+  var d = new Date(), h = d.getHours();
+  var hh = is24() ? h : ((h % 12) || 12);
+  var D = function (t) { return '<span class="d">' + t + '</span>'; };
+  $('hm').innerHTML = D(pad(hh)) + C + D(pad(d.getMinutes()));
+  $('sec').innerHTML = C + D(pad(d.getSeconds()));
+  $('sec').classList.toggle('on', showSec);
+  $('date').textContent = d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + WD[d.getDay()];
+}
+function renderCal() {
+  var now = new Date();
+  if (!view) view = new Date(now.getFullYear(), now.getMonth(), 1);
+  var y = view.getFullYear(), m = view.getMonth();
+  $('ctitle').textContent = y + '년 ' + (m + 1) + '월';
+  $('cm').textContent = now.getFullYear() + '년 ' + (now.getMonth() + 1) + '월'; $('cd').textContent = now.getDate(); $('cd').classList.toggle('one', now.getDate() === 1); $('cw').textContent = WD[now.getDay()];
+  var first = new Date(y, m, 1).getDay(), days = new Date(y, m + 1, 0).getDate(), prevDays = new Date(y, m, 0).getDate();
+  var html = ['일', '월', '화', '수', '목', '금', '토'].map(function (w, i) { return '<span class="wk ' + (i === 0 ? 'sun' : i === 6 ? 'sat' : '') + '">' + w + '</span>'; }).join('');
+  var cells = Math.ceil((first + days) / 7) * 7;
+  for (var c = 0; c < cells; c++) {
+    var day = c - first + 1, dim = day < 1 || day > days, num = day < 1 ? prevDays + day : day > days ? day - days : day;
+    var wd = c % 7, isToday = !dim && y === now.getFullYear() && m === now.getMonth() && day === now.getDate();
+    html += '<span class="' + [dim ? 'dim' : '', wd === 0 ? 'sun' : wd === 6 ? 'sat' : '', isToday ? 'today' : ''].join(' ') + '">' + num + '</span>';
+  }
+  $('grid7').innerHTML = html;
+}
+function closeCal() { $('cal').classList.remove('open'); }
+function start() {
+  $('ttap').addEventListener('click', function () { showSec = !showSec; cacheSet('ck-sec', showSec); tick(); });
+  $('date').addEventListener('click', function () { view = null; renderCal(); $('cal').classList.add('open'); });
+  // 바깥(흐린 부분)이나 왼쪽 오늘 날짜를 누르면 닫혀요
+  $('cal').addEventListener('click', function (e) { if (e.target === this) closeCal(); });
+  $('calleft').addEventListener('click', closeCal);
+  $('prev').addEventListener('click', function () { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); renderCal(); });
+  $('next').addEventListener('click', function () { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); renderCal(); });
+  $('ctoday').addEventListener('click', function () { view = null; renderCal(); });
+  tick(); applyWave(); setTimeout(function () { $('stage').classList.add('ready'); }, 100); setInterval(tick, 250);
+}
+// ── 음악 색깔 파동: PC 소리 크기에 맞춰 숫자에 색이 물들고 흘러가요 ──
+var WAVE = { on: false, lv: 0, target: 0, shift: 0, last: 0, pal: null, artKey: '' };
+var DEF_PAL = [[92, 196, 168], [111, 168, 232], [180, 139, 230], [240, 154, 182]];
+var GRAY = [92, 92, 96];
+function waveOn() { var v = prop('musicWave', true); return !(v === false || v === 'false' || v === 0); }
+function hsl2rgb(h, s, l) { s /= 100; l /= 100; var k = function (n) { return (n + h / 30) % 12; }, a = s * Math.min(l, 1 - l); var f = function (n) { return Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))))); }; return [f(0), f(8), f(4)]; }
+// 앨범 이미지에서 색 4개 뽑기 (채도 높은 색상 위주로 묶어서)
+function albumPalette(url, cb) {
+  var im = new Image(); im.crossOrigin = 'anonymous';
+  im.onload = function () {
+    try {
+      var c = document.createElement('canvas'); c.width = c.height = 32; var x = c.getContext('2d'); x.drawImage(im, 0, 0, 32, 32);
+      var d = x.getImageData(0, 0, 32, 32).data, bins = [];
+      for (var i = 0; i < 12; i++) bins.push({ w: 0, s: 0 });
+      for (var j = 0; j < d.length; j += 4) {
+        var r = d[j] / 255, g = d[j + 1] / 255, bl = d[j + 2] / 255, mx = Math.max(r, g, bl), mn = Math.min(r, g, bl), dl = mx - mn;
+        if (dl < 0.1 || mx < 0.2) continue;
+        var hh = mx === r ? ((g - bl) / dl + 6) % 6 : mx === g ? (bl - r) / dl + 2 : (r - g) / dl + 4;
+        var bi = Math.floor(hh * 2) % 12, w = (dl / mx) * mx; bins[bi].w += w; bins[bi].s += dl / mx * w;
+      }
+      var top = bins.map(function (o, i) { return { i: i, w: o.w, s: o.w ? o.s / o.w : 0 }; }).filter(function (o) { return o.w > 2; }).sort(function (a, b) { return b.w - a.w; }).slice(0, 4);
+      if (!top.length) return cb(null);
+      var pal = top.map(function (o) { return hsl2rgb(o.i * 30 + 15, Math.max(45, Math.min(75, o.s * 100)), 62); });
+      // 색이 4개보다 적으면 대표 색 근처(±20°)에서 밝기만 바꿔 채워요 (엉뚱한 색이 섞이지 않게)
+      var base = top[0].i * 30 + 15, OFF = [[-20, 72], [20, 56], [0, 76]];
+      for (var q = 0; pal.length < 4; q++) pal.push(hsl2rgb((base + OFF[q % 3][0] + 360) % 360, 62, OFF[q % 3][1]));
+      cb(pal);
+    } catch (e) { cb(null); }
+  };
+  im.onerror = function () { cb(null); };
+  im.src = HELPER + '/yt/art?u=' + encodeURIComponent(url);
+}
+function loadAlbum() {
+  if (!WAVE.on) return;
+  api('/yt/now').then(function (j) {
+    var t = j && j.track, key = t && !t.paused && t.art ? t.art : '';
+    if (key === WAVE.artKey) return; WAVE.artKey = key;
+    if (!key) { WAVE.pal = null; return; }
+    albumPalette(key, function (p) { if (WAVE.artKey === key) WAVE.pal = p; });
+  }).catch(function () { WAVE.artKey = ''; WAVE.pal = null; });
+}
+function pollLevel() { if (!WAVE.on) return; api('/audio/level').then(function (j) { WAVE.target = Math.min(1, Math.pow(+j.level || 0, 0.7) * 1.4); }).catch(function () { WAVE.target = 0; }); }
+function mix(a, b, t) { return 'rgb(' + Math.round(a[0] + (b[0] - a[0]) * t) + ',' + Math.round(a[1] + (b[1] - a[1]) * t) + ',' + Math.round(a[2] + (b[2] - a[2]) * t) + ')'; }
+function waveFrame(ts) {
+  requestAnimationFrame(waveFrame);
+  if (!WAVE.on) return;
+  var dt = WAVE.last ? Math.min(0.1, (ts - WAVE.last) / 1000) : 0; WAVE.last = ts;
+  // 소리가 커질 땐 빠르게, 작아질 땐 천천히
+  WAVE.lv += (WAVE.target - WAVE.lv) * (WAVE.target > WAVE.lv ? Math.min(1, dt * 14) : Math.min(1, dt * 2.5));
+  WAVE.shift = (WAVE.shift + dt * (25 + WAVE.lv * 160)) % 1400;
+  var pal = WAVE.pal || DEF_PAL, st = $('stage').style, t = Math.min(1, WAVE.lv);
+  for (var i = 0; i < 4; i++) st.setProperty('--w' + (i + 1), mix(GRAY, pal[i], t));
+  st.setProperty('--wsh', WAVE.shift.toFixed(1) + 'px');
+}
+function applyWave() {
+  WAVE.on = waveOn();
+  $('stage').classList.toggle('wave', WAVE.on);
+  if (WAVE.on) loadAlbum();
+}
+setInterval(pollLevel, 80); setInterval(loadAlbum, 5000);
+requestAnimationFrame(waveFrame);
+function onSettings() { tick(); applyWave(); }
+
+</script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+{
+  "en": {
+    "translation": {
+      "Playlist Lyrics": "Playlist Lyrics",
+      "Settings": "Settings",
+      "Lyrics offset (sec)": "Lyrics offset (sec)",
+      "Color mode": "Color mode",
+      "Basic (mint)": "Basic (mint)",
+      "Match the album": "Match the album",
+      "iPod-style center button": "iPod-style center button"
+    }
+  },
+  "ko": {
+    "translation": {
+      "Playlist Lyrics": "플레이리스트 가사",
+      "Settings": "설정",
+      "Lyrics offset (sec)": "가사 싱크 (30 = 기본, 1칸 = 0.1초)",
+      "Color mode": "색상 모드",
+      "Basic (mint)": "기본 (민트)",
+      "Match the album": "노래에 맞춤",
+      "iPod-style center button": "아이팟 느낌 가운데 버튼"
+    }
+  }
+}

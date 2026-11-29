@@ -1,0 +1,28 @@
+{
+  "en": {
+    "translation": {
+      "Clock and Date": "Clock and Date",
+      "Settings": "Settings",
+      "24-hour clock": "24-hour clock",
+      "Music color wave": "Music color wave",
+      "Background glow": "Background glow",
+      "Both sides": "Both sides",
+      "Left only": "Left only",
+      "Right only": "Right only",
+      "None": "None"
+    }
+  },
+  "ko": {
+    "translation": {
+      "Clock and Date": "시계·날짜",
+      "Settings": "설정",
+      "24-hour clock": "24시간 표시",
+      "Music color wave": "음악 색깔 파동",
+      "Background glow": "배경 그라데이션",
+      "Both sides": "양쪽",
+      "Left only": "왼쪽만",
+      "Right only": "오른쪽만",
+      "None": "없음"
+    }
+  }
+}

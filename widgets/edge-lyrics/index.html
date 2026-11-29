@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>tr('Playlist Lyrics')</title>
+<link rel="icon" type="image/svg+xml" href="resources/icon.svg" />
+<meta name="x-icue-property" content="colorMode" data-label="tr('Color mode')" data-type="combobox" data-default="'album'" data-values="[{'key':'basic','value':tr('Basic (mint)')},{'key':'album','value':tr('Match the album')}]" />
+<meta name="x-icue-property" content="wheelClassic" data-label="tr('iPod-style center button')" data-type="switch" data-default="true" />
+<meta name="x-icue-property" content="lyricsOffset" data-label="tr('Lyrics offset (sec)')" data-type="slider" data-default="30" data-min="0" data-max="60" data-step="1" />
+<script type="application/json" id="x-icue-groups">
+[{ "title": "tr('Settings')", "properties": ["colorMode", "wheelClassic", "lyricsOffset"] }]
+</script>
+</head>
+<body>
+<style>
+
+  :root{
+    --bg:#F5F5F7; --card:#FFFFFF; --text:#5C5C60; --sub:#86868B; --faint:#C7C7CC;
+    --line:#E8E8ED; --mint:#9BE3D0; --mint-strong:#5CC4A8; --mint-soft:#EAF8F3; --gauge:#9BE3D0;
+    --radius:28px;
+    --font:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Segoe UI",sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  /* 터치할 때 생기는 기본 네모 강조·포커스 테두리 제거 */
+  *{-webkit-tap-highlight-color:transparent}
+  :focus,:focus-visible{outline:none}
+  html,body{width:100%;height:100%;overflow:hidden;background:var(--bg)}
+  body{font-family:var(--font);color:var(--text);-webkit-font-smoothing:antialiased;user-select:none}
+  #stage{position:absolute;left:0;top:0}
+  .scroll{overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;overscroll-behavior-x:auto;touch-action:pan-y;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .scroll::-webkit-scrollbar{display:none}
+  .frame{background:var(--bg);padding:28px;display:flex;gap:24px;position:relative}
+  .card{background:var(--card);border-radius:var(--radius);box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .muted{color:var(--sub)}
+  .sec-title{font-size:24px;font-weight:700;letter-spacing:-.3px}
+  .bar{height:10px;border-radius:5px;background:#EDEDF0;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--gauge);border-radius:5px;transition:width .6s ease}
+  .seg{display:inline-flex;background:#EEEEF1;border-radius:11px;padding:3px;gap:2px}
+  .seg button{border:0;background:none;font:inherit;font-size:15px;font-weight:600;color:var(--sub);padding:7px 16px;border-radius:8px;cursor:pointer}
+  .seg button.on{background:#fff;color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+  .empty{color:var(--sub);font-size:17px;display:flex;align-items:center;justify-content:center;flex:1;text-align:center;line-height:1.5}
+  .toast{position:absolute;right:40px;bottom:36px;background:rgba(29,29,31,.86);color:#fff;font-size:15px;font-weight:500;padding:10px 16px;border-radius:12px;max-width:640px;line-height:1.4;opacity:0;transition:opacity .3s;pointer-events:none;z-index:50}
+  .toast.show{opacity:1}
+  img{display:block}
+  img:not([src]){visibility:hidden}
+  .wrapimg img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+
+  /* ===== 글래스 테마 ===== */
+/* ===== Glass theme (mock) ===== */
+html,body{background:#F5F5F7}
+html body #stage.frame{background:#F5F5F7 !important;padding:16px !important}
+/* 바깥은 단색, 안쪽 큰 컨테이너에만 색 배경 */
+.inner{flex:1;display:flex;gap:24px;min-width:0;min-height:0;padding:20px;border-radius:30px;position:relative;overflow:hidden;
+  background:
+    radial-gradient(900px 520px at 0% 0%, rgba(140,226,203,.55), transparent 62%),
+    radial-gradient(900px 560px at 100% 100%, rgba(160,186,236,.45), transparent 60%),
+    radial-gradient(700px 400px at 55% 40%, rgba(255,214,228,.30), transparent 62%),
+    linear-gradient(135deg,#F3F6F7,#ECEFF4);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.9);
+  border:1px solid rgba(255,255,255,.8)}
+.card{
+  background:
+    linear-gradient(118deg, rgba(255,255,255,.70) 0%, rgba(255,255,255,.30) 38%, rgba(255,255,255,.18) 62%, rgba(255,255,255,.42) 100%) !important;
+  -webkit-backdrop-filter:blur(26px) saturate(170%); backdrop-filter:blur(26px) saturate(170%);
+  border:1px solid rgba(255,255,255,.75);
+  box-shadow: inset 0 1.5px 0 rgba(255,255,255,.95), inset 0 -1px 0 rgba(255,255,255,.35), inset 1px 0 0 rgba(255,255,255,.4), 0 12px 34px rgba(40,70,90,.12) !important}
+.stat.hl{background:linear-gradient(118deg, rgba(160,232,212,.75), rgba(120,214,190,.35) 60%, rgba(200,245,232,.55)) !important}
+/* inner boxes */
+.rankbox,.match,.seg,.pt-big,.menu .pill,.q.cur{background:rgba(255,255,255,.38) !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
+.seg button.on{background:rgba(255,255,255,.85) !important}
+.match.win{background:linear-gradient(90deg, rgba(92,196,168,.22), rgba(92,196,168,.08)) !important}
+.match.loss{background:linear-gradient(90deg, rgba(229,103,92,.18), rgba(229,103,92,.06)) !important}
+.pt-big{background:linear-gradient(118deg, rgba(160,232,212,.6), rgba(120,214,190,.25)) !important}
+.q.cur{background:linear-gradient(90deg, rgba(92,196,168,.24), rgba(92,196,168,.08)) !important}
+.bar{background:rgba(255,255,255,.45) !important}
+.wheel{background:linear-gradient(118deg, rgba(255,255,255,.70) 0%, rgba(255,255,255,.30) 38%, rgba(255,255,255,.18) 62%, rgba(255,255,255,.42) 100%) !important;-webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%);border:1px solid rgba(255,255,255,.75);overflow:hidden;
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.95), inset 0 -1px 0 rgba(255,255,255,.35), 0 12px 34px rgba(40,70,90,.12) !important}
+/* 휠 위쪽 반사광 (미러 글래스) */
+.wheel::before{content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;
+  background:linear-gradient(160deg, rgba(255,255,255,.85) 0%, rgba(255,255,255,0) 34%), radial-gradient(120% 60% at 50% 105%, rgba(255,255,255,.55), transparent 60%)}
+.wheel .center,.wheel .k{z-index:1}
+.wheel .center{background:linear-gradient(150deg, rgba(255,255,255,.85), rgba(255,255,255,.45)) !important;border:1px solid rgba(255,255,255,.9);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:inset 0 1.5px 0 #fff, 0 4px 12px rgba(40,70,90,.12) !important}
+.ly .lyrics::before,.ly .lyrics::after{display:none}
+.line{color:rgba(60,60,67,.30) !important} .line.near{color:rgba(60,60,67,.5) !important} .line.cur{color:var(--mint-strong) !important}
+.g{border-top-color:rgba(255,255,255,.55) !important} .pc{border-top-color:rgba(255,255,255,.55) !important}
+.items i{background:rgba(255,255,255,.6) !important}
+/* lyrics: blurred album art behind glass */
+#bgart{position:absolute;inset:-80px;background-size:cover;background-position:center;filter:blur(90px) saturate(150%);opacity:.75;z-index:0}
+.ly .inner > .card{position:relative;z-index:1}
+
+
+/* 배경 그라데이션 선택 (iCUE 설정) */
+html body #stage.glow-both .inner{background:radial-gradient(900px 520px at 0% 0%, rgba(140,226,203,.55), transparent 62%),radial-gradient(900px 560px at 100% 100%, rgba(160,186,236,.45), transparent 60%),radial-gradient(700px 400px at 55% 40%, rgba(255,214,228,.30), transparent 62%),linear-gradient(135deg,#F3F6F7,#ECEFF4) !important}
+html body #stage.glow-left .inner{background:radial-gradient(900px 520px at 0% 0%, rgba(140,226,203,.55), transparent 62%),radial-gradient(700px 400px at 55% 40%, rgba(255,214,228,.30), transparent 62%),linear-gradient(135deg,#F3F6F7,#ECEFF4) !important}
+html body #stage.glow-right .inner{background:radial-gradient(900px 560px at 100% 100%, rgba(160,186,236,.45), transparent 60%),radial-gradient(700px 400px at 55% 40%, rgba(255,214,228,.30), transparent 62%),linear-gradient(135deg,#F3F6F7,#ECEFF4) !important}
+html body #stage.glow-none .inner{background:radial-gradient(700px 400px at 55% 40%, rgba(255,214,228,.30), transparent 62%),linear-gradient(135deg,#F3F6F7,#ECEFF4) !important}
+
+/* B: 아주 옅은 민트 틴트 유리 */
+.stat.hl,.pt-big,.q.cur{background:linear-gradient(118deg, rgba(220,248,240,.62), rgba(200,240,228,.22) 60%, rgba(230,250,244,.45)) !important;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.95), inset 0 -1px 0 rgba(92,196,168,.25) !important}
+
+
+
+  /* 강조색: 기본은 민트, '노래에 맞춤'이면 앨범 색으로 바뀌어요 */
+  .ly{--q-tint1:rgba(220,248,240,.62);--q-tint2:rgba(200,240,228,.22);--q-tint3:rgba(230,250,244,.45);--q-edge:rgba(92,196,168,.25)}
+  html body .ly .q.cur{background:linear-gradient(118deg, var(--q-tint1), var(--q-tint2) 60%, var(--q-tint3)) !important;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.95), inset 0 -1px 0 var(--q-edge) !important}
+  html body .ly.basic #bgart{opacity:0 !important}
+  /* 아이팟 느낌 가운데 버튼 (iCUE 설정) */
+html body .ly.classic .wheel .center{background:linear-gradient(160deg, rgba(255,255,255,.55), rgba(255,255,255,.25)) !important;
+  border:1px solid rgba(255,255,255,.65) !important;
+  box-shadow:0 0 0 3px rgba(140,150,165,.10), inset 0 2px 4px rgba(40,70,90,.10), inset 0 -1px 0 rgba(255,255,255,.8) !important;
+  -webkit-backdrop-filter:none !important;backdrop-filter:none !important}
+
+  .ly{width:2536px;height:696px;overflow:hidden}
+  /* 앨범 아트 배경을 조금 더 연하게 */
+  html body #bgart{opacity:.42 !important;filter:blur(90px) saturate(115%) !important}
+  html body .ly .inner{background:linear-gradient(135deg,#F3F5F7,#ECEFF3)}
+  #bgart{transition:background-image .6s ease, opacity .6s ease}
+  .ly .now{width:720px;padding:36px;display:flex;gap:40px;align-items:center;position:relative;overflow:hidden}
+  .art{width:240px;height:240px;border-radius:24px;flex:none;background:linear-gradient(145deg,#E8F7F2,#9BE3D0 55%,#6CC9B1);box-shadow:0 18px 40px rgba(92,196,168,.22);overflow:hidden}
+  .art img{width:100%;height:100%;object-fit:cover}
+  .now-info{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center}
+  .mq{max-width:100%;overflow:hidden;white-space:nowrap}
+  .mq span{display:inline-block}
+  .mq.run{-webkit-mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent)}
+  .mq.run span{padding:0 18px;animation:mq var(--dur,10s) linear infinite}
+  @keyframes mq{0%,15%{transform:translateX(0)}85%,100%{transform:translateX(var(--dist))}}
+  .now-info .t{font-size:28px;font-weight:700;letter-spacing:-.4px;width:100%}
+  .now-info .a{font-size:18px;color:var(--sub);margin-top:8px;width:100%}
+  .prog{width:100%;margin-top:30px}
+  .prog .bar{height:5px}
+  .prog .bar i{transition:none}
+  .prog .times{display:flex;justify-content:space-between;font-size:13px;color:var(--sub);margin-top:6px}
+  .wheel{position:relative;width:210px;height:210px;border-radius:50%;margin-top:18px;
+    background:radial-gradient(circle at 50% 35%,#F7F7F9,#E9E9EC);box-shadow:inset 0 1px 0 #fff,inset 0 -2px 6px rgba(0,0,0,.05),0 1px 3px rgba(0,0,0,.08)}
+  .wheel .center{position:absolute;inset:66px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.1),inset 0 -1px 2px rgba(0,0,0,.04);cursor:pointer}
+  .wheel .k{position:absolute;color:#A1A1A6;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;letter-spacing:1px;cursor:pointer;border-radius:30px}
+  /* 누를 때: 배경 없이 아이콘만 살짝 흐려지게 (아이팟 느낌) */
+  .wheel .k{transition:opacity .12s ease}
+  .wheel .k:active{opacity:.35}
+  .wheel .center{transition:background .12s ease}
+  .wheel .center:active{background:#F4F4F6}
+  .wheel .top{top:6px;left:60px;right:60px;height:50px}
+  .wheel .bot{bottom:6px;left:60px;right:60px;height:50px}
+  .wheel .lft{left:6px;top:60px;bottom:60px;width:50px}
+  .wheel .rgt{right:6px;top:60px;bottom:60px;width:50px}
+  /* MENU 패널 */
+  .menu{position:absolute;inset:0;background:#fff;border-radius:var(--radius);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:22px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:5}
+  .menu.open{opacity:1;pointer-events:auto}
+  .menu h3{font-size:22px;font-weight:700}
+  .menu .row{display:flex;align-items:center;gap:18px}
+  .menu .pill{min-width:72px;height:56px;border-radius:28px;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:var(--text);cursor:pointer;padding:0 18px}
+  .menu .pill:active{background:var(--mint-soft);color:var(--mint-strong)}
+  .menu .val{font-size:34px;font-weight:700;color:var(--mint-strong);min-width:120px;text-align:center}
+  .menu .hint{font-size:14px;color:var(--sub);text-align:center;line-height:1.5}
+  .menu .src{font-size:14px;color:var(--sub)}
+  .ly .lyrics{flex:1;position:relative;overflow:hidden}
+  .ly .lyrics::before,.ly .lyrics::after{content:"";position:absolute;left:0;right:0;height:120px;pointer-events:none;z-index:1}
+  .ly .lyrics::before{top:0;background:linear-gradient(#fff,rgba(255,255,255,0))}
+  .ly .lyrics::after{bottom:0;background:linear-gradient(rgba(255,255,255,0),#fff)}
+  #lyr{position:absolute;left:64px;right:64px;top:0;display:flex;flex-direction:column;gap:24px;transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+  .line{font-size:32px;font-weight:600;color:var(--faint);letter-spacing:-.3px;line-height:1.3;transition:color .25s}
+  .line.near{color:#AEAEB2}
+  .line.cur{font-size:48px;font-weight:600;color:var(--mint-strong);letter-spacing:-.6px}
+  .plain .line{color:#AEAEB2}
+  .lynote{position:absolute;right:28px;bottom:20px;z-index:2;font-size:13px;color:var(--sub);background:var(--bg);padding:5px 10px;border-radius:8px;display:none}
+  .lynote.on{display:block}
+  .ly .lyrics .empty{position:absolute;inset:0}
+  .ly .queue{width:720px;padding:30px 30px 24px;display:flex;flex-direction:column}
+  #qlist{flex:1;min-height:0}
+  .q{height:72px;margin-bottom:4px;display:flex;align-items:center;gap:16px;padding:0 10px;border-radius:16px;cursor:pointer}
+  .q:not(.cur):active{background:var(--bg)}
+  .q.pending{background:var(--bg)}
+  .q.cur{background:var(--mint-soft)}
+  .q.prev{opacity:.5}
+  .q .th{width:56px;height:56px;border-radius:12px;flex:none;background:#EEEEF1;overflow:hidden}
+  .q .qi{min-width:0;flex:1}
+  .q b{display:block;font-size:18px}
+  .q .ar{font-size:15px;color:var(--sub);display:block}
+  .q .d{margin-left:auto;margin-right:16px;font-size:14px;color:var(--sub);flex:none}
+
+</style>
+
+<div id="stage" class="frame ly"><div class="inner"><div id="bgart"></div>
+  <div class="card now">
+    <div class="art"><img id="art" alt="" /></div>
+    <div class="now-info">
+      <div class="t mq" id="tt"><span>재생 중인 곡이 없어요</span></div>
+      <div class="a mq" id="ar"><span>YouTube Music</span></div>
+      <div class="prog"><div class="bar"><i id="pbar" style="width:0%"></i></div><div class="times"><span id="tcur">0:00</span><span id="trem">-0:00</span></div></div>
+      <div class="wheel">
+        <div class="k top" id="bmenu">MENU</div>
+        <div class="k lft" id="bprev"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M5 6h2v12H5zM8 12l6 6V6zM14 12l6 6V6z"/></svg></div>
+        <div class="k rgt" id="bnext"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M17 6h2v12h-2zM4 18l6-6-6-6zM10 18l6-6-6-6z"/></svg></div>
+        <div class="k bot" id="bplay"><svg width="24" height="20" viewBox="0 0 26 20" fill="currentColor"><path d="M2 3l9 7-9 7zM15 3h3v14h-3zM20 3h3v14h-3z"/></svg></div>
+        <div class="center" id="bcenter"></div>
+      </div>
+    </div>
+    <div class="menu" id="menu">
+      <h3>메뉴</h3>
+      <div class="hint">가사 싱크는 iCUE 위젯 설정의 “가사 싱크” 슬라이더로 조절해요.</div>
+      <div class="row"><div class="pill" id="relyr" style="font-size:16px">가사 다시 찾기</div><div class="pill" id="mclose" style="font-size:16px">닫기</div></div>
+      <div class="src" id="lysrc"></div>
+    </div>
+  </div>
+  <div class="card lyrics" id="lyrbox"><div id="lyr"></div><div class="empty" id="lyempty">곡을 재생하면 가사가 나와요</div></div>
+  <div class="card queue">
+    <div class="sec-title" style="margin:0 10px 12px">재생 목록</div>
+    <div id="qlist" class="scroll"></div>
+  </div>
+</div></div>
+
+<div id="toast" class="toast"></div>
+<script>
+
+var HELPER = 'http://localhost:8765';
+var DESIGN_W = 2536, DESIGN_H = 696;
+function prop(n, d) {
+  try { if (typeof getIcueProperty === 'function') { var v = getIcueProperty(n); if (v !== undefined && v !== null && v !== '') return v; } } catch (e) {}
+  try { var w = window[n]; if (w !== undefined && w !== null && w !== '') return w; } catch (e) {}
+  return d;
+}
+function api(path, opts) {
+  return fetch(HELPER + path, opts).then(function (r) {
+    return r.json().catch(function () { return null; }).then(function (j) {
+      if (!r.ok || !j || j.ok === false) { var e = new Error((j && j.error) || ('HTTP ' + r.status)); e.status = r.status; throw e; }
+      return j;
+    });
+  });
+}
+function errText(e) {
+  if (!e || !e.status) return '도우미 프로그램이 꺼져 있어요. helper 폴더의 start-helper.bat을 실행해 주세요.';
+  return e.message;
+}
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function $(id) { return document.getElementById(id); }
+function setImg(el, src, fallback) {
+  if (!el) return;
+  if (!src) { el.classList.add('ph'); el.removeAttribute('src'); return; }
+  if (el.getAttribute('src') === src || el.getAttribute('data-failed') === src) return;
+  el.removeAttribute('data-failed');
+  el.classList.remove('ph');
+  el.onerror = function () { if (fallback && el.getAttribute('src') !== fallback) { el.src = fallback; } else { el.setAttribute('data-failed', src); el.removeAttribute('src'); el.classList.add('ph'); } };
+  el.src = src;
+}
+function ago(ts) {
+  var m = Math.floor((Date.now() - ts) / 60000);
+  if (m < 1) return '방금 전'; if (m < 60) return m + '분 전';
+  var h = Math.floor(m / 60); if (h < 24) return h + '시간 전';
+  var d = Math.floor(h / 24); if (d < 30) return d + '일 전';
+  return Math.floor(d / 30) + '달 전';
+}
+var toastTimer;
+function toast(msg, sticky) {
+  var t = $('toast'); if (!t) return;
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  if (!sticky) toastTimer = setTimeout(function () { t.classList.remove('show'); }, 6000);
+}
+function hideToast() { var t = $('toast'); if (t) t.classList.remove('show'); }
+var CHROME_VER = +((navigator.userAgent.match(/Chrome\/(\d+)/) || [])[1] || 0);
+// 표준 zoom은 Chromium 128부터. 그보다 오래된 엔진(iCUE 내장)에서는 터치·스크롤이 어긋날 수 있어 transform을 써요.
+var USE_ZOOM = CHROME_VER >= 128;
+function fit() {
+  var s = Math.min(window.innerWidth / DESIGN_W, window.innerHeight / DESIGN_H);
+  var st = $('stage');
+  if (USE_ZOOM) {
+    st.style.transform = 'none'; st.style.zoom = s;
+    st.style.left = ((window.innerWidth - DESIGN_W * s) / 2 / s) + 'px';
+    st.style.top = ((window.innerHeight - DESIGN_H * s) / 2 / s) + 'px';
+  } else {
+    st.style.zoom = ''; st.style.left = '0px'; st.style.top = '0px'; st.style.transformOrigin = '0 0';
+    st.style.transform = 'translate(' + Math.round((window.innerWidth - DESIGN_W * s) / 2) + 'px,' + Math.round((window.innerHeight - DESIGN_H * s) / 2) + 'px) scale(' + s + ')';
+  }
+}
+function cacheGet(k) { try { var v = localStorage.getItem('xe:' + k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+function cacheSet(k, d) { try { localStorage.setItem('xe:' + k, JSON.stringify({ at: Date.now(), d: d })); } catch (e) {} }
+window.addEventListener('resize', fit);
+// 진단: 처음 5분 동안 터치/클릭이 위젯에 어떻게 들어오는지 도우미 로그(helper.log)에 남겨요.
+(function () {
+  var buf = [], t0 = Date.now(), last = {};
+  function push(s) { if (Date.now() - t0 > 300000) return; buf.push(Math.round((Date.now() - t0) / 100) / 10 + 's ' + s); }
+  function tg(e) { var el = e.target; return el ? (el.id || el.className || el.tagName || '').toString().slice(0, 30) : ''; }
+  ['pointerdown', 'pointerup', 'pointercancel', 'click', 'touchstart', 'touchend', 'mousedown', 'wheel', 'scroll'].forEach(function (n) {
+    document.addEventListener(n, function (e) {
+      push(n + (e.pointerType ? '(' + e.pointerType + ')' : '') + (e.clientX != null ? ' @' + Math.round(e.clientX) + ',' + Math.round(e.clientY) : '') + ' ' + tg(e) + (e.defaultPrevented ? ' [prevented]' : ''));
+    }, true);
+  });
+  document.addEventListener('pointermove', function (e) { var k = e.pointerType + (e.buttons ? 'B' : ''); if (!last[k] || Date.now() - last[k] > 400) { last[k] = Date.now(); push('pointermove(' + e.pointerType + ',buttons=' + e.buttons + ') @' + Math.round(e.clientX) + ',' + Math.round(e.clientY)); } }, true);
+  function flush(env) {
+    if (!buf.length && !env) return;
+    var lines = buf.splice(0, buf.length);
+    if (env) lines.unshift('ENV ' + env);
+    try { fetch(HELPER + '/log', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: (document.title || '') + ' | ' + lines.join(' ; ') }).catch(function () {}); } catch (e) {}
+  }
+  setTimeout(function () { flush('chrome=' + CHROME_VER + ' zoom=' + USE_ZOOM + ' view=' + window.innerWidth + 'x' + window.innerHeight + ' dpr=' + window.devicePixelRatio + ' touchPoints=' + (navigator.maxTouchPoints || 0)); }, 2000);
+  setInterval(function () { flush(); }, 3000);
+})();
+// 가로로 밀 때: 위젯은 반응하지 않고(페이지 전환은 iCUE 몫), 밀다가 버튼이 눌리지 않게 막아요.
+(function () {
+  var sx = 0, sy = 0, swiped = false;
+  document.addEventListener('pointerdown', function (e) { sx = e.clientX; sy = e.clientY; swiped = false; }, true);
+  document.addEventListener('pointermove', function (e) { if (Math.abs(e.clientX - sx) > 12 && Math.abs(e.clientX - sx) > Math.abs(e.clientY - sy)) swiped = true; }, true);
+  document.addEventListener('click', function (e) { if (swiped) { e.stopPropagation(); e.preventDefault(); swiped = false; } }, true);
+})();
+function applyGlow() {
+  var s = document.getElementById('stage');
+  if (!s || typeof GLOW_DEFAULT === 'undefined') return;
+  var v = String(prop('bgGlow', GLOW_DEFAULT));
+  if (['both', 'left', 'right', 'none'].indexOf(v) < 0) v = GLOW_DEFAULT;
+  ['both', 'left', 'right', 'none'].forEach(function (k) { s.classList.toggle('glow-' + k, v === k); });
+}
+var __started = false;
+function boot() { if (__started) return; __started = true; applyGlow(); fit(); start(); }
+window.icueEvents = {
+  onICUEInitialized: function () { boot(); applyGlow(); if (typeof onSettings === 'function') onSettings(); },
+  onDataUpdated: function () { applyGlow(); if (typeof onSettings === 'function') onSettings(); }
+};
+if (typeof iCUE_initialized !== 'undefined' && iCUE_initialized) boot();
+// 저장된 데이터를 바로 보여주려고 iCUE 준비를 기다리지 않고 시작해요(설정값은 준비되면 다시 반영).
+document.addEventListener('DOMContentLoaded', function () { boot(); });
+
+
+var track = null, lyrics = null, lyricsKey = null, pos = 0, lastTick = Date.now(), curIdx = -2, failCount = 0;
+var BASE_LEAD = 0.35; // 앱이 초 단위로만 알려줘서 생기는 지연 보정
+var SRC_NAME = { ytm: 'YouTube Music', lrclib: 'LRCLIB', netease: 'NetEase' };
+function fmt(s) { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+// 슬라이더 0~60, 30이 기본(0초), 1칸 = 0.1초 → -3.0초 ~ +3.0초
+function lyricsOffsetSec() { var v = +prop('lyricsOffset', 30); if (isNaN(v)) v = 30; return (v - 30) / 10; }
+function totalOffset() { return BASE_LEAD + lyricsOffsetSec(); }
+function marquee(el, text) {
+  var sp = el.firstChild;
+  if (sp.textContent !== text) sp.textContent = text;
+  el.classList.remove('run'); sp.style.removeProperty('--dist');
+  var over = sp.scrollWidth - el.clientWidth;
+  if (over > 4) {
+    el.classList.add('run');
+    var d = sp.scrollWidth - el.clientWidth + 36;
+    sp.style.setProperty('--dist', (-d) + 'px');
+    sp.style.setProperty('--dur', Math.max(8, d / 30) + 's');
+  }
+}
+function setLyricsView() {
+  var box = $('lyr'), em = $('lyempty');
+  curIdx = -2;
+  $('lysrc').textContent = lyrics && lyrics.source ? '가사 출처: ' + (SRC_NAME[lyrics.source] || lyrics.source) + (lyrics.type === 'plain' ? ' (싱크 없음)' : '') : '';
+  if (!track) { box.innerHTML = ''; em.style.display = ''; em.textContent = '곡을 재생하면 가사가 나와요'; return; }
+  if (!lyrics) { box.innerHTML = ''; em.style.display = ''; em.textContent = '가사를 찾는 중…'; return; }
+  if (lyrics.type === 'none' || lyrics.type === 'instrumental' || !lyrics.lines.length) {
+    box.innerHTML = ''; em.style.display = ''; em.textContent = lyrics.type === 'instrumental' ? '가사가 없는 곡이에요' : (lyrics.transient ? '가사 서버가 잠깐 바빠요. 곧 다시 찾아볼게요' : '가사를 찾지 못했어요'); return;
+  }
+  em.style.display = 'none';
+  box.className = lyrics.type === 'plain' ? 'plain' : '';
+  box.innerHTML = lyrics.lines.map(function (l) { return '<div class="line">' + esc(l[1]) + '</div>'; }).join('');
+  tick(true);
+}
+// 강조된 줄의 가운데를 가사 칸의 정가운데에 맞춰요 (줄이 두 줄로 넘어가도 기준은 줄 전체의 중심)
+var centerEl = null;
+function centerOn(el) {
+  centerEl = el;
+  var box = $('lyrbox'), inner = $('lyr');
+  void el.offsetHeight; // 글자 크기 바뀐 뒤의 높이로 계산
+  var y = box.clientHeight / 2 - (el.offsetTop + el.offsetHeight / 2);
+  inner.style.transform = 'translateY(' + Math.round(y) + 'px)';
+}
+window.addEventListener('resize', function () { if (centerEl && centerEl.parentNode) centerOn(centerEl); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (centerEl && centerEl.parentNode) centerOn(centerEl); });
+function tick(force) {
+  var t = Date.now();
+  if (track && !track.paused) pos += (t - lastTick) / 1000;
+  lastTick = t;
+  if (track && track.duration) pos = Math.min(pos, track.duration);
+  if (track) {
+    $('tcur').textContent = fmt(pos); $('trem').textContent = '-' + fmt((track.duration || 0) - pos);
+    $('pbar').style.width = (track.duration ? pos / track.duration * 100 : 0) + '%';
+  }
+  if (!lyrics || !lyrics.lines.length) return;
+  var lines = $('lyr').children;
+  if (lyrics.type === 'synced') {
+    var p = pos + totalOffset(), idx = -1;
+    for (var i = 0; i < lyrics.lines.length; i++) { if (lyrics.lines[i][0] <= p) idx = i; else break; }
+    if (idx !== curIdx || force) {
+      curIdx = idx;
+      for (var j = 0; j < lines.length; j++) lines[j].className = 'line' + (j === idx ? ' cur' : (Math.abs(j - idx) === 1 ? ' near' : ''));
+      var target = lines[Math.max(0, idx)];
+      if (target) centerOn(target);
+    }
+  } else if (lyrics.type === 'plain') {
+    var k = track && track.duration ? Math.floor(pos / track.duration * lines.length) : 0;
+    k = Math.min(lines.length - 1, Math.max(0, k));
+    if (k !== curIdx || force) { curIdx = k; if (lines[k]) centerOn(lines[k]); }
+  }
+}
+function renderTrack() {
+  if (!track) {
+    marquee($('tt'), '재생 중인 곡이 없어요'); marquee($('ar'), 'YouTube Music'); setImg($('art'), null);
+    $('tcur').textContent = '0:00'; $('trem').textContent = '-0:00'; $('pbar').style.width = '0%';
+    return;
+  }
+  marquee($('tt'), track.title); marquee($('ar'), track.artist); setImg($('art'), track.art);
+  $('bgart').style.backgroundImage = track.art ? 'url("' + track.art.replace(/"/g, '%22') + '")' : 'none';
+  applyTheme();
+}
+function renderQueue(qs) {
+  qs = Array.isArray(qs) ? qs : (qs ? [qs] : []);
+  var keepTop = $('qlist').scrollTop;
+  $('qlist').innerHTML = qs.length ? qs.map(function (x) {
+    return '<div class="q ' + (x.current ? 'cur' : x.prev ? 'prev' : '') + '" data-idx="' + (x.idx != null ? x.idx : '') + '"><div class="th wrapimg">' + (x.art ? '<img src="' + esc(x.art) + '" alt="" onerror="this.remove()" />' : '') + '</div>' +
+      '<div class="qi"><b class="mq"><span>' + esc(x.title) + '</span></b><span class="ar mq"><span>' + esc(x.artist) + '</span></span></div><div class="d">' + (x.current ? '재생 중' : esc(x.len)) + '</div></div>';
+  }).join('') : '<div class="empty" style="padding-top:40px">대기열이 비어 있어요</div>';
+  Array.prototype.forEach.call($('qlist').querySelectorAll('.mq'), function (el) { marquee(el, el.firstChild.textContent); });
+  // 곡이 바뀌면 지난 곡 2개 아래에 지금 곡이 오게 (더 이전 곡은 위로 스크롤하면 보여요)
+  var cur = $('qlist').querySelector('.q.cur'), curKey = cur ? cur.getAttribute('data-idx') + '|' + (track && track.videoId) : '';
+  if (cur && curKey !== qScrollKey) { qScrollKey = curKey; $('qlist').scrollTop = Math.max(0, cur.offsetTop - $('qlist').offsetTop - 2 * 76); }
+  else $('qlist').scrollTop = keepTop;
+}
+var qScrollKey = '';
+function loadLyrics(refresh) {
+  var key = track.videoId, tr = track;
+  lyrics = null; lyricsKey = key; setLyricsView();
+  api('/yt/lyrics?videoId=' + encodeURIComponent(tr.videoId || '') + '&title=' + encodeURIComponent(tr.title) + '&artist=' + encodeURIComponent(tr.artist) + '&album=' + encodeURIComponent(tr.album || '') + '&duration=' + (tr.duration || 0) + (refresh ? '&refresh=1' : ''))
+    .then(function (j) {
+      if (lyricsKey !== key) return;
+      lyrics = { type: j.type, source: j.source, transient: !!j.transient, lines: Array.isArray(j.lines) ? j.lines : [] }; setLyricsView();
+      // 가사 서버가 잠깐 바빴으면 20초 뒤 다시 찾아요
+      if (j.transient) setTimeout(function () { if (lyricsKey === key && track && track.videoId === key) loadLyrics(); }, 20000);
+    })
+    .catch(function () { if (lyricsKey !== key) return; lyrics = { type: 'none', lines: [] }; setLyricsView(); });
+}
+var lastQueueKey = '';
+function poll() {
+  api('/yt/now').then(function (j) {
+    failCount = 0; hideToast();
+    var nt = j.track;
+    var changed = (!track && nt) || (track && !nt) || (track && nt && track.videoId !== nt.videoId);
+    var valid = nt && typeof nt.elapsed === 'number' && nt.elapsed >= 0 && nt.elapsed <= (nt.duration || 0) + 2;
+    var now = Date.now();
+    if (track && !track.paused) pos += (now - lastTick) / 1000;
+    lastTick = now;
+    if (changed) pos = valid ? nt.elapsed : 0;
+    else if (nt && valid) {
+      // 앱은 초 단위(내림)로 알려줘요 → 실제 위치는 [elapsed, elapsed+1) 사이
+      if (pos < nt.elapsed) pos = nt.elapsed;
+      else if (pos > nt.elapsed + 1.1) pos = nt.elapsed + 0.5;
+    }
+    var titleChanged = !track || !nt || track.title !== nt.title || track.artist !== nt.artist;
+    track = nt;
+    if (changed || titleChanged) renderTrack();
+    var qk = JSON.stringify(j.queue || []);
+    if (qk !== lastQueueKey) { lastQueueKey = qk; renderQueue(j.queue); }
+    // 가사가 아직 이 곡 것이 아니면 불러와요 (위젯을 새로 열었을 때 포함)
+    if (track && lyricsKey !== track.videoId) loadLyrics();
+    else if (!track && lyricsKey !== null) { lyrics = null; lyricsKey = null; setLyricsView(); }
+    if (changed) cacheSet('ly-last', { track: track, queue: j.queue });
+  }).catch(function (e) {
+    failCount++;
+    if (failCount >= 3) toast(errText(e), true);
+  });
+}
+function control(path) {
+  if (path === '/yt/toggle' && track) { track.paused = !track.paused; }
+  api(path, { method: 'POST' }).then(function () { setTimeout(poll, 250); }).catch(function (e) { toast(errText(e)); });
+}
+var themeKey = '';
+function themeMode() { var v = String(prop('colorMode', 'album')); return v === 'basic' ? 'basic' : 'album'; }
+function setAccent(h, s) {
+  var st = $('stage').style;
+  if (h == null) { ['--mint-strong', '--gauge', '--mint-soft', '--q-tint1', '--q-tint2', '--q-tint3', '--q-edge'].forEach(function (k) { st.removeProperty(k); }); return; }
+  var sat = Math.max(42, Math.min(72, s));
+  var acc = 'hsl(' + h + ',' + sat + '%,' + (h > 40 && h < 75 ? 38 : 46) + '%)';
+  st.setProperty('--mint-strong', acc); st.setProperty('--gauge', 'hsl(' + h + ',' + sat + '%,72%)');
+  st.setProperty('--mint-soft', 'hsla(' + h + ',' + sat + '%,90%,.6)');
+  st.setProperty('--q-tint1', 'hsla(' + h + ',70%,90%,.62)'); st.setProperty('--q-tint2', 'hsla(' + h + ',60%,85%,.22)');
+  st.setProperty('--q-tint3', 'hsla(' + h + ',70%,93%,.45)'); st.setProperty('--q-edge', 'hsla(' + h + ',' + sat + '%,46%,.25)');
+}
+// 앨범 이미지에서 대표 색(채도 높은 색 위주)을 뽑아요
+function artHue(url, cb) {
+  var im = new Image(); im.crossOrigin = 'anonymous';
+  im.onload = function () {
+    try {
+      var c = document.createElement('canvas'); c.width = c.height = 32;
+      var x = c.getContext('2d'); x.drawImage(im, 0, 0, 32, 32);
+      var d = x.getImageData(0, 0, 32, 32).data, sx = 0, sy = 0, sw = 0, ss = 0;
+      for (var i = 0; i < d.length; i += 4) {
+        var r = d[i] / 255, g = d[i + 1] / 255, bl = d[i + 2] / 255, mx = Math.max(r, g, bl), mn = Math.min(r, g, bl), dl = mx - mn;
+        if (dl < 0.08 || mx < 0.15) continue;
+        var hh = mx === r ? ((g - bl) / dl) % 6 : mx === g ? (bl - r) / dl + 2 : (r - g) / dl + 4;
+        var w = (dl / mx) * mx; w = w * w;
+        sx += Math.cos(hh * Math.PI / 3) * w; sy += Math.sin(hh * Math.PI / 3) * w; sw += w; ss += (dl / mx) * w;
+      }
+      if (sw < 3) return cb(null);
+      var hue = Math.round((Math.atan2(sy, sx) * 180 / Math.PI + 360) % 360);
+      cb({ h: hue, s: Math.round(ss / sw * 100) });
+    } catch (e) { cb(null); }
+  };
+  im.onerror = function () { cb(null); };
+  im.src = HELPER + '/yt/art?u=' + encodeURIComponent(url);
+}
+function applyTheme() {
+  var mode = themeMode();
+  $('stage').classList.toggle('basic', mode === 'basic');
+  var key = mode + '|' + (track && track.art || '');
+  if (key === themeKey) return;
+  themeKey = key;
+  if (mode === 'basic' || !track || !track.art) { setAccent(null); return; }
+  var want = key;
+  artHue(track.art, function (r) { if (themeKey !== want) return; if (r) setAccent(r.h, r.s); else setAccent(null); });
+}
+function applyWheel() { var v = prop('wheelClassic', true); $('stage').classList.toggle('classic', !(v === false || v === 'false' || v === 0)); }
+function onSettings() { tick(true); applyTheme(); applyWheel(); }
+function start() {
+  $('bprev').addEventListener('click', function () { control('/yt/prev'); });
+  $('bnext').addEventListener('click', function () { control('/yt/next'); });
+  $('bplay').addEventListener('click', function () { control('/yt/toggle'); });
+  $('bcenter').addEventListener('click', function () { control('/yt/toggle'); });
+  $('bmenu').addEventListener('click', function () { $('menu').classList.add('open'); });
+  $('mclose').addEventListener('click', function () { $('menu').classList.remove('open'); });
+  // 다음 곡 목록에서 누른 곡으로 이동
+  $('qlist').addEventListener('click', function (e) {
+    var el = e.target; while (el && el !== this && !(el.classList && el.classList.contains('q'))) el = el.parentNode;
+    if (!el || el === this || el.classList.contains('cur')) return;
+    var idx = el.getAttribute('data-idx'); if (idx === '') return;
+    el.classList.add('pending');
+    api('/yt/jump?index=' + idx, { method: 'POST' }).then(function () { setTimeout(poll, 300); }).catch(function (err) { el.classList.remove('pending'); toast(errText(err)); });
+  });
+  $('relyr').addEventListener('click', function () { if (track) loadLyrics(true); $('menu').classList.remove('open'); });
+  // 마지막 곡을 바로 보여줘요(위젯을 다시 열 때 깜빡임 방지)
+  var c = cacheGet('ly-last');
+  if (c && c.d && c.d.track) { track = c.d.track; track.paused = true; renderTrack(); renderQueue(c.d.queue); }
+  poll();
+  setInterval(poll, 500);
+
+  setInterval(function () { tick(false); }, 100);
+  applyTheme(); applyWheel();
+}
+
+</script>
+</body>
+</html>

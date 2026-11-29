@@ -1,0 +1,12 @@
+# 개인 설정·키 (절대 올리지 마세요)
+helper/config.json
+helper/config.json.bak
+helper/deck.json
+helper/todo.json
+helper/nintendo-link.txt
+helper/cache/
+
+# 빌드 결과물·로그
+*.icuewidget
+package-log.txt
+node_modules/

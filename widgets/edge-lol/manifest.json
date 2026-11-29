@@ -1,0 +1,36 @@
+{
+  "author": "slow-cosmos",
+  "id": "com.juhee.edge.lol",
+  "name": "LoL Stats",
+  "description": "Rank, recent matches and season playtime (requires local helper)",
+  "version": "2.2.5",
+  "preview_icon": "resources/icon.svg",
+  "min_app_version": "5.47",
+  "min_framework_version": "1.0.0",
+  "os": [
+    {
+      "platform": "windows"
+    }
+  ],
+  "supported_devices": [
+    {
+      "type": "dashboard_lcd"
+    }
+  ],
+  "interactive": true,
+  "permissions": [
+    {
+      "type": "url",
+      "domain": "localhost",
+      "port": 8765
+    },
+    {
+      "type": "url",
+      "domain": "ddragon.leagueoflegends.com"
+    },
+    {
+      "type": "url",
+      "domain": "communitydragon.org"
+    }
+  ]
+}

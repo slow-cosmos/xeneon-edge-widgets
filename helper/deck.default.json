@@ -1,0 +1,14 @@
+[
+  {"icon": "audio", "color": "blue", "action": {"type": "audioSwitch", "devices": ["Headphones", "Speakers"]}},
+  {"icon": "mic", "color": "gray", "action": {"type": "keys", "keys": ["Ctrl", "Shift", "M"]}},
+  {"icon": "settings", "color": "slate", "action": {"type": "uri", "target": "ms-settings:"}},
+  {"icon": "desktop", "color": "sky", "action": {"type": "desktop"}},
+  {"icon": "wind", "color": "mint", "action": {"type": "url", "target": "https://www.op.gg"}},
+  {"icon": "game", "color": "navy", "action": {"type": "uri", "target": "steam://open/main"}},
+  {"icon": "music", "color": "rose", "action": {"type": "app", "candidates": ["%LOCALAPPDATA%\\Programs\\youtube-music\\YouTube Music.exe", "%LOCALAPPDATA%\\Programs\\pear-desktop\\Pear Desktop.exe"], "shortcutNames": ["Pear Desktop", "YouTube Music"]}},
+  {"icon": "link", "color": "green", "action": {"type": "url", "target": "https://github.com"}},
+  {"icon": "highlight", "color": "violet", "action": {"type": "folder", "target": "%USERPROFILE%\\Videos"}},
+  {"icon": "wifi", "color": "teal", "action": {"type": "wifi"}},
+  {"icon": "bulb", "color": "amber", "action": {"type": "hueLights"}},
+  {"icon": "sparkle", "color": "clay", "action": {"type": "app", "candidates": ["%LOCALAPPDATA%\\AnthropicClaude\\claude.exe"], "shortcutNames": ["Claude"], "fallback": "https://claude.ai"}}
+]

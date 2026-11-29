@@ -1,0 +1,22 @@
+{
+  "en": {
+    "translation": {
+      "LoL Stats": "LoL Stats",
+      "Settings": "Settings",
+      "Refresh interval (min)": "Refresh interval (min)",
+      "Tier image size": "Tier image size",
+      "Tier image horizontal (50 = center)": "Tier image horizontal (50 = center)",
+      "Tier image vertical (50 = center)": "Tier image vertical (50 = center)"
+    }
+  },
+  "ko": {
+    "translation": {
+      "LoL Stats": "롤 전적",
+      "Settings": "설정",
+      "Refresh interval (min)": "새로고침 간격(분)",
+      "Tier image size": "티어 이미지 크기(px)",
+      "Tier image horizontal (50 = center)": "티어 이미지 가로 위치 (50 = 가운데)",
+      "Tier image vertical (50 = center)": "티어 이미지 세로 위치 (50 = 가운데)"
+    }
+  }
+}
