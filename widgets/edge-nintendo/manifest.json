@@ -1,6 +1,6 @@
 {
   "author": "slow-cosmos",
-  "id": "com.juhee.edge.nintendo",
+  "id": "com.zuring.edge.nintendo",
   "name": "Nintendo Playtime",
   "description": "Nintendo Switch playtime for the last 7 days and all time (requires local helper)",
   "version": "1.0.3",

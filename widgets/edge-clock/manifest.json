@@ -1,6 +1,6 @@
 {
   "author": "slow-cosmos",
-  "id": "com.juhee.edge.clock",
+  "id": "com.zuring.edge.clock",
   "name": "Clock and Date",
   "description": "Clock with seconds toggle, calendar and music color wave (helper optional)",
   "version": "1.1.0",

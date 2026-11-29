@@ -1,6 +1,6 @@
 {
   "author": "slow-cosmos",
-  "id": "com.juhee.edge.lyrics",
+  "id": "com.zuring.edge.lyrics",
   "name": "Playlist Lyrics",
   "description": "YouTube Music now playing, lyrics and queue (requires local helper + Pear Desktop)",
   "version": "2.2.8",

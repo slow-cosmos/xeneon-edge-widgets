@@ -1,6 +1,6 @@
 {
   "author": "slow-cosmos",
-  "id": "com.juhee.edge.steam",
+  "id": "com.zuring.edge.steam",
   "name": "Steam Playtime",
   "description": "Steam playtime for the last 2 weeks and all time (requires local helper)",
   "version": "2.2.6",
