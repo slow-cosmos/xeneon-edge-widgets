@@ -23,22 +23,21 @@ CORSAIR **XENEON EDGE** 터치 디스플레이용 iCUE 위젯 모음이에요.
 
 > 다운로드 링크가 열리지 않으면 [Releases](../../releases) 페이지에서 받으세요.
 
-<p>
-  <img src="docs/screenshots/clock.png" width="49%" />
-  <img src="docs/screenshots/lyrics.png" width="49%" />
-</p>
-<p>
-  <img src="docs/screenshots/steam.png" width="24%" />
-  <img src="docs/screenshots/nintendo.png" width="24%" />
-  <img src="docs/screenshots/wishlist.png" width="24%" />
-  <img src="docs/screenshots/deck.png" width="24%" />
-</p>
-<p>
-  <img src="docs/screenshots/deck-todo.png" width="24%" />
-  <img src="docs/screenshots/deck-battery.png" width="24%" />
-</p>
+![플레이리스트 가사](docs/screenshots/lyrics.png)
 
-*(스크린샷은 테스트용 가짜 데이터예요)*
+<p>
+  <img src="docs/screenshots/clock.png" width="66%" />
+  <img src="docs/screenshots/deck.png" width="32%" />
+</p>
+<p>
+  <img src="docs/screenshots/steam.png" width="32%" />
+  <img src="docs/screenshots/nintendo.png" width="32%" />
+  <img src="docs/screenshots/wishlist.png" width="32%" />
+</p>
+<p>
+  <img src="docs/screenshots/deck-todo.png" width="32%" />
+  <img src="docs/screenshots/deck-battery.png" width="32%" />
+</p>
 
 ---
 
