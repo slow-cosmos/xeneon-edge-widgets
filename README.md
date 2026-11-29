@@ -7,6 +7,8 @@ CORSAIR **XENEON EDGE** 터치 디스플레이용 iCUE 위젯 모음이에요.
 
 ## 위젯 목록 · 다운로드
 
+🌐 **다운로드 페이지: https://slow-cosmos.github.io/xeneon-edge-widgets/**
+
 각 위젯 이름을 누르면 최신 버전 `.icuewidget` 파일이 바로 받아져요.
 **도우미 필요**로 표시된 위젯은 아래 [도우미 프로그램](#도우미-프로그램-helper)도 함께 받아야 해요.
 

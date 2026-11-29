@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xeneon Edge Widgets</title>
+<meta name="description" content="CORSAIR XENEON EDGE용 iCUE 위젯 모음 — 위젯마다 따로 받을 수 있어요.">
+<meta property="og:title" content="Xeneon Edge Widgets">
+<meta property="og:description" content="CORSAIR XENEON EDGE용 iCUE 위젯 모음 — 롤 전적, 가사, 시계, 스팀·닌텐도 플레이 시간, 찜 목록 할인, 바로가기 덱">
+<meta property="og:image" content="screenshots/lol.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+<style>
+  :root{
+    --bg:#F5F5F7; --text:#5C5C60; --strong:#3F3F44; --sub:#8E8E93; --line:rgba(255,255,255,.9);
+    --mint:#5CC9A7; --mint-soft:#9BE3D0; --card:rgba(255,255,255,.62);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:var(--bg); color:var(--text);
+    font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+    -webkit-font-smoothing:antialiased; line-height:1.55;
+  }
+  body::before{
+    content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+    background:
+      radial-gradient(40vw 30vw at 8% 0%, rgba(155,227,208,.45), transparent 70%),
+      radial-gradient(40vw 30vw at 100% 100%, rgba(200,214,255,.45), transparent 70%),
+      radial-gradient(30vw 20vw at 70% 30%, rgba(255,214,232,.25), transparent 70%);
+  }
+  a{color:inherit}
+  .wrap{max-width:1120px; margin:0 auto; padding:0 20px}
+
+  /* hero */
+  header{padding:72px 0 36px; text-align:center}
+  .eyebrow{display:inline-block; font-size:13px; font-weight:600; color:var(--mint); background:rgba(155,227,208,.22);
+    border:1px solid rgba(155,227,208,.55); padding:5px 12px; border-radius:999px; margin-bottom:18px}
+  h1{margin:0; font-size:clamp(34px,6vw,56px); letter-spacing:-.03em; color:var(--strong); font-weight:800}
+  .lead{margin:14px auto 0; max-width:620px; font-size:17px; color:var(--sub)}
+  .hero-actions{margin-top:28px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap}
+
+  .btn{display:inline-flex; align-items:center; gap:8px; text-decoration:none; font-weight:700; font-size:15px;
+    padding:12px 20px; border-radius:14px; transition:transform .15s, box-shadow .15s}
+  .btn:hover{transform:translateY(-1px)}
+  .btn-primary{background:var(--mint); color:#fff; box-shadow:0 6px 18px rgba(92,201,167,.35)}
+  .btn-ghost{background:var(--card); border:1px solid var(--line); color:var(--strong);
+    backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); box-shadow:0 4px 14px rgba(0,0,0,.05)}
+  .btn svg{width:18px; height:18px}
+
+  .hero-shot{margin:44px auto 0; border-radius:22px; overflow:hidden; border:1px solid var(--line);
+    box-shadow:0 20px 50px rgba(60,60,80,.12)}
+  .hero-shot img{display:block; width:100%}
+
+  /* section */
+  section{padding:40px 0}
+  h2{font-size:24px; color:var(--strong); letter-spacing:-.02em; margin:0 0 6px}
+  .sec-sub{color:var(--sub); margin:0 0 22px; font-size:15px}
+
+  .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:18px}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:22px; overflow:hidden;
+    backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); box-shadow:0 8px 26px rgba(60,60,80,.07);
+    display:flex; flex-direction:column}
+  .card.wide{grid-column:1/-1}
+  .shot{background:#EEF0F3; aspect-ratio:850/720; overflow:hidden}
+  .card.wide .shot{aspect-ratio:2560/720}
+  .card.l .shot{aspect-ratio:1698/720}
+  .shot img{display:block; width:100%; height:100%; object-fit:cover; object-position:left top}
+  .body{padding:18px 20px 20px; display:flex; flex-direction:column; gap:10px; flex:1}
+  .title{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+  .title h3{margin:0; font-size:18px; color:var(--strong); letter-spacing:-.01em}
+  .badge{font-size:12px; font-weight:700; padding:3px 9px; border-radius:999px; background:rgba(0,0,0,.05); color:var(--sub)}
+  .badge.size{background:rgba(155,227,208,.28); color:#3BA586}
+  .desc{margin:0; font-size:14.5px}
+  .card .btn{margin-top:auto; align-self:flex-start; padding:10px 16px; font-size:14px}
+
+  .two{display:grid; grid-template-columns:1698fr 850fr; gap:18px}
+  .card.l{grid-column:span 1}
+
+  /* steps */
+  .steps{display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px; counter-reset:s}
+  .step{background:var(--card); border:1px solid var(--line); border-radius:20px; padding:20px;
+    backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px)}
+  .step::before{counter-increment:s; content:counter(s); display:inline-grid; place-items:center; width:28px; height:28px;
+    border-radius:50%; background:var(--mint); color:#fff; font-weight:800; font-size:14px; margin-bottom:10px}
+  .step h4{margin:0 0 6px; color:var(--strong); font-size:16px}
+  .step p{margin:0; font-size:14px}
+  code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:.9em; background:rgba(0,0,0,.05); padding:1px 6px; border-radius:6px}
+
+  footer{padding:40px 0 60px; text-align:center; color:var(--sub); font-size:13px}
+  footer a{color:var(--text)}
+
+  @media (max-width:720px){
+    header{padding-top:48px}
+    .two{grid-template-columns:1fr}
+    .card.wide .shot{aspect-ratio:auto}
+    .card.wide .shot img{height:auto}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <span class="eyebrow">CORSAIR XENEON EDGE · iCUE 위젯</span>
+  <h1>Xeneon Edge Widgets</h1>
+  <p class="lead">흰색·회색·민트 톤의 미러 글래스 위젯 모음이에요. 필요한 위젯만 골라서 받으세요.</p>
+  <div class="hero-actions">
+    <a class="btn btn-primary" href="#widgets">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg>
+      위젯 받기
+    </a>
+    <a class="btn btn-ghost" href="https://github.com/slow-cosmos/xeneon-edge-widgets#설치">설치 방법</a>
+    <a class="btn btn-ghost" href="https://github.com/slow-cosmos/xeneon-edge-widgets">GitHub</a>
+  </div>
+</header>
+
+<section id="widgets">
+  <h2>위젯</h2>
+  <p class="sec-sub">버튼을 누르면 최신 버전 <code>.icuewidget</code> 파일이 바로 받아져요. iCUE 위젯 화면의 <b>+</b>에서 받은 파일을 고르면 끝이에요.</p>
+
+  <div class="grid">
+    <article class="card wide">
+      <div class="shot"><img src="screenshots/lol.png" alt="롤 전적 위젯" loading="lazy"></div>
+      <div class="body">
+        <div class="title"><h3>롤 전적</h3><span class="badge size">XL</span><span class="badge">도우미 필요</span></div>
+        <p class="desc">티어·LP 링, 최근 20경기, 이번 시즌 플레이 시간과 챔피언별 시간. 아이콘을 누르면 전적 사이트가 열려요.</p>
+        <a class="btn btn-primary" href="https://github.com/slow-cosmos/xeneon-edge-widgets/releases/latest/download/lol-stats.icuewidget">받기</a>
+      </div>
+    </article>
+
+    <article class="card wide">
+      <div class="shot"><img src="screenshots/lyrics.png" alt="플레이리스트 가사 위젯" loading="lazy"></div>
+      <div class="body">
+        <div class="title"><h3>플레이리스트 가사</h3><span class="badge size">XL</span><span class="badge">도우미 필요</span></div>
+        <p class="desc">유튜브 뮤직(Pear Desktop) 재생 곡, 싱크 가사, 재생 목록, 아이팟 휠 컨트롤. 앨범 색에 맞춰 테마가 바뀌어요.</p>
+        <a class="btn btn-primary" href="https://github.com/slow-cosmos/xeneon-edge-widgets/releases/latest/download/playlist-lyrics.icuewidget">받기</a>
+      </div>
+    </article>
+  </div>
+
+  <div class="two" style="margin-top:18px">
+    <article class="card l">
+      <div class="shot"><img src="screenshots/clock.png" alt="시계 위젯" loading="lazy"></div>
+      <div class="body">
+        <div class="title"><h3>시계 · 날짜</h3><span class="badge size">L</span><span class="badge">도우미 선택</span></div>
+        <p class="desc">큰 시계와 눌러서 여는 달력. 음악이 나오면 숫자에 앨범 색이 흘러요.</p>
+        <a class="btn btn-primary" href="https://github.com/slow-cosmos/xeneon-edge-widgets/releases/latest/download/clock-and-date.icuewidget">받기</a>
+      </div>
+    </article>
+    <article class="card">
+      <div class="shot"><img src="screenshots/deck.png" alt="바로가기 덱 위젯" loading="lazy"></div>
+      <div class="body">
+        <div class="title"><h3>바로가기 덱</h3><span class="badge size">M</span><span class="badge">도우미 필요</span></div>
+        <p class="desc">12칸 바로가기 + 볼륨·미디어, 할 일 목록, 마우스·키보드·헤드셋 배터리까지 3페이지.</p>
+        <a class="btn btn-primary" href="https://github.com/slow-cosmos/xeneon-edge-widgets/releases/latest/download/quick-deck.icuewidget">받기</a>
+      </div>
+    </article>
+  </div>
+
+  <div class="grid" style="margin-top:18px">
+    <article class="card">
+      <div class="shot"><img src="screenshots/steam.png" alt="스팀 플레이 시간 위젯" loading="lazy"></div>
+      <div class="body">
+        <div class="title"><h3>스팀 플레이 시간</h3><span class="badge size">M</span><span class="badge">도우미 필요</span></div>
+        <p class="desc">총·최근 2주 플레이 시간과 많이 한 게임 순위.</p>
+        <a class="btn btn-primary" href="https://github.com/slow-cosmos/xeneon-edge-widgets/releases/latest/download/steam-playtime.icuewidget">받기</a>
+      </div>
+    </article>
+    <article class="card">
+      <div class="shot"><img src="screenshots/nintendo.png" alt="닌텐도 플레이 시간 위젯" loading="lazy"></div>
+      <div class="body">
+        <div class="title"><h3>닌텐도 플레이 시간</h3><span class="badge size">M</span><span class="badge">도우미 필요</span></div>
+        <p class="desc">닌텐도 스위치·스위치 2 플레이 기록 (총·최근 7일).</p>
+        <a class="btn btn-primary" href="https://github.com/slow-cosmos/xeneon-edge-widgets/releases/latest/download/nintendo-playtime.icuewidget">받기</a>
+      </div>
+    </article>
+    <article class="card">
+      <div class="shot"><img src="screenshots/wishlist.png" alt="스팀 찜 목록 할인 위젯" loading="lazy"></div>
+      <div class="body">
+        <div class="title"><h3>스팀 찜 목록 할인</h3><span class="badge size">M</span><span class="badge">도우미 필요</span></div>
+        <p class="desc">찜한 게임 중 할인 중인 게임과 할인율·남은 기간. 누르면 스팀 상점이 열려요.</p>
+        <a class="btn btn-primary" href="https://github.com/slow-cosmos/xeneon-edge-widgets/releases/latest/download/steam-wishlist-sales.icuewidget">받기</a>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section id="helper">
+  <h2>도우미 프로그램</h2>
+  <p class="sec-sub">스팀·롤·닌텐도 같은 외부 데이터는 PC에서 도는 작은 도우미가 대신 불러와요. 키와 기록은 내 PC 안에만 저장돼요.</p>
+  <div class="steps">
+    <div class="step"><h4>Node.js 설치</h4><p><a href="https://nodejs.org">nodejs.org</a>에서 LTS 버전을 설치해요.</p></div>
+    <div class="step"><h4>도우미 받기</h4><p><a href="https://github.com/slow-cosmos/xeneon-edge-widgets/releases/latest/download/xeneon-edge-helper.zip"><b>xeneon-edge-helper.zip</b></a>을 받아 압축을 풀어요.</p></div>
+    <div class="step"><h4>키 넣기</h4><p><code>start-helper.bat</code>을 한 번 실행하면 생기는 <code>config.json</code>에 스팀·라이엇 키를 넣어요.</p></div>
+    <div class="step"><h4>자동 실행</h4><p><code>install-autostart.bat</code>을 실행하면 윈도우를 켤 때마다 알아서 켜져요.</p></div>
+  </div>
+  <p class="sec-sub" style="margin-top:18px">자세한 설정은 <a href="https://github.com/slow-cosmos/xeneon-edge-widgets#설정-configjson">README</a>를 봐 주세요.</p>
+</section>
+
+<footer>
+  <a href="https://github.com/slow-cosmos/xeneon-edge-widgets">slow-cosmos/xeneon-edge-widgets</a> · MIT<br>
+  Riot Games, Valve, Nintendo, CORSAIR 등 각 상표는 해당 회사의 것이며 이 프로젝트와 관련이 없어요.
+</footer>
+
+</div>
+</body>
+</html>
